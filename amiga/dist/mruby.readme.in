@@ -1,0 +1,70 @@
+Short:        Ruby language interpreter (mruby @VERSION@)
+Author:       mruby developers, AmigaOS port by @AUTHOR@
+Uploader:     @UPLOADER@
+Type:         dev/lang
+Version:      @VERSION@
+Architecture: m68k-amigaos >= 3.0.0
+Requires:     68020+, 2 MB free RAM
+Distribution: Aminet
+URL:          https://github.com/biscoitinho/mruby-amiga
+
+mruby @VERSION@ - the lightweight Ruby - for classic AmigaOS
+==============================================================
+
+mruby is the embeddable implementation of the Ruby language, made by
+Ruby's creator Yukihiro "Matz" Matsumoto and the mruby team.  This
+is a port of the current release to classic AmigaOS 3.x.
+
+It is a modern Ruby: classes and modules, blocks, exceptions,
+fibers, enumerators, unlimited-size integers, rationals, complex
+numbers, regular expressions, Struct, Set, sprintf, pack/unpack,
+eval and metaprogramming, File, Dir, Time.
+
+  mruby   runs a Ruby script:      mruby hello.rb
+          or a one-liner:          mruby -e "puts 6 * 7"
+          or compiled bytecode:    mruby -b hello.mrb
+  mirb    interactive Ruby prompt (type exit to leave)
+  mrbc    compiles a script to bytecode:  mrbc hello.rb
+
+Requirements
+------------
+- AmigaOS 3.0 or newer, 68020 or better (A1200, A3000, A4000,
+  accelerated A500/A2000, UAE).  No FPU needed.
+- about 2 MB of free RAM.
+- no ixemul.library, no other libraries.
+- no need to raise the Stack: the programs switch to a 256 KB
+  stack of their own.
+
+Installation
+------------
+Copy mruby, mirb and mrbc to C: (or anywhere in your path).
+Try the scripts in the examples drawer:
+
+  cd mruby/examples
+  mruby hello.rb
+  mruby demo.rb
+  mruby primes.rb 20000
+
+Limitations
+-----------
+- no require: load helper files with  mruby -r lib.rb main.rb
+- no Thread, Process, ENV or sockets (as in mruby on any system)
+- no running other programs from Ruby yet: no system, backticks
+  or IO.popen
+- no line editing or history in mirb yet
+- strings are bytes (Latin-1 works fine), not UTF-8
+
+See ReadMe.md for first steps, all limitations and a description of
+every change made for AmigaOS.  The full source, build instructions
+for the m68k-amigaos-gcc cross compiler and the test suite (1487
+tests passing) are at:
+
+  https://github.com/biscoitinho/mruby-amiga
+
+History
+-------
+@VERSION@ (@DATE@)  first AmigaOS release
+
+License
+-------
+MIT, like mruby itself.  See LICENSE.
