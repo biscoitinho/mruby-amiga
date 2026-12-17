@@ -233,6 +233,208 @@ mirb_term_get_size(mirb_term *term)
   }
 }
 
+#elif defined(__amigaos__)
+
+/*
+ * AmigaOS console implementation
+ *
+ * The console handler (CON:, or a replacement such as ViNCEd or KingCON)
+ * is switched to raw mode with dos.library SetMode().  Keys arrive as in
+ * the console.device documentation: cursor keys as CSI A/B/C/D, where CSI
+ * is the single byte 0x9B (or ESC [), shifted cursor keys as CSI T/S and
+ * CSI SPACE A/@, function keys as CSI n ~, Help as CSI ? ~.  Backspace
+ * sends 8 and Del sends 127.
+ */
+
+#include <dos/dos.h>
+#include <proto/dos.h>
+
+#define AMIGA_CSI 0x9B
+#define AMIGA_ESC_WAIT 50000   /* microseconds to wait for the rest of a sequence */
+#define AMIGA_KEY_IGNORED (-1) /* a sequence mirb has no use for */
+
+static int
+amiga_getc(long timeout_us)
+{
+  unsigned char c;
+  BPTR in = Input();
+
+  if (timeout_us >= 0 && !WaitForChar(in, timeout_us)) return -1;
+  if (Read(in, &c, 1) != 1) return -1;
+  return c;
+}
+
+/*
+ * Read the rest of a control sequence (after CSI) into buf: parameter and
+ * intermediate bytes, then the final byte, which is returned.
+ */
+static int
+amiga_read_csi(char *buf, size_t size)
+{
+  size_t n = 0;
+  int c;
+
+  for (;;) {
+    c = amiga_getc(AMIGA_ESC_WAIT);
+    if (c < 0) return -1;
+    if (c >= 0x40 && c <= 0x7E) break;     /* final byte */
+    if (n + 1 < size) buf[n++] = (char)c;
+  }
+  buf[n] = '\0';
+  return c;
+}
+
+static int
+amiga_decode_csi(void)
+{
+  char params[16];
+  int final = amiga_read_csi(params, sizeof(params));
+
+  if (final < 0) return MIRB_KEY_ESC;
+  if (params[0] == '\0') {
+    switch (final) {
+    case 'A': return MIRB_KEY_UP;
+    case 'B': return MIRB_KEY_DOWN;
+    case 'C': return MIRB_KEY_RIGHT;
+    case 'D': return MIRB_KEY_LEFT;
+    case 'H': return MIRB_KEY_HOME;      /* sent by some console replacements */
+    case 'F': return MIRB_KEY_END;
+    case 'T': return MIRB_KEY_UP;        /* Shift+Up */
+    case 'S': return MIRB_KEY_DOWN;      /* Shift+Down */
+    }
+  }
+  else if (params[0] == ' ' && params[1] == '\0') {
+    switch (final) {
+    case 'A': return MIRB_KEY_HOME;      /* Shift+Left: start of line */
+    case '@': return MIRB_KEY_END;       /* Shift+Right: end of line */
+    }
+  }
+  /* function keys, Help, raw input events: nothing to do */
+  return AMIGA_KEY_IGNORED;
+}
+
+mrb_bool
+mirb_term_init(mirb_term *term)
+{
+  memset(term, 0, sizeof(*term));
+  term->cols = 80;
+  term->rows = 24;
+
+  if (!IsInteractive(Input()) || !IsInteractive(Output())) {
+    term->supported = FALSE;
+    return FALSE;
+  }
+  term->supported = TRUE;
+  return TRUE;
+}
+
+void
+mirb_term_cleanup(mirb_term *term)
+{
+  if (term->raw_mode) {
+    mirb_term_raw_disable(term);
+  }
+}
+
+mrb_bool
+mirb_term_raw_enable(mirb_term *term)
+{
+  if (!term->supported) return FALSE;
+  if (term->raw_mode) return TRUE;
+
+  fflush(stdout);
+  if (!SetMode(Input(), 1)) {
+    return FALSE;
+  }
+  term->raw_mode = TRUE;
+  mirb_term_get_size(term);
+  return TRUE;
+}
+
+void
+mirb_term_raw_disable(mirb_term *term)
+{
+  if (term->raw_mode) {
+    fflush(stdout);
+    SetMode(Input(), 0);
+    term->raw_mode = FALSE;
+  }
+}
+
+int
+mirb_term_read_key(mirb_term *term)
+{
+  int c, key;
+
+  (void)term;
+  do {
+    c = amiga_getc(-1);
+    if (c < 0) return MIRB_KEY_NONE;
+
+    if (c == AMIGA_CSI) {
+      key = amiga_decode_csi();
+    }
+    else if (c == 27) {
+      int next = amiga_getc(AMIGA_ESC_WAIT);
+      if (next < 0) return MIRB_KEY_ESC;
+      if (next == '[') {
+        key = amiga_decode_csi();
+      }
+      else {
+        switch (next) {
+        case 'b': return MIRB_KEY_ALT_B;
+        case 'f': return MIRB_KEY_ALT_F;
+        case 'd': return MIRB_KEY_ALT_D;
+        }
+        key = MIRB_KEY_ESC;
+      }
+    }
+    else if (c == 8) {
+      key = MIRB_KEY_BACKSPACE;
+    }
+    else if (c == 127) {
+      key = MIRB_KEY_DELETE;           /* the Amiga Del key */
+    }
+    else if (c == '\n') {
+      key = MIRB_KEY_ENTER;
+    }
+    else {
+      key = c;
+    }
+  } while (key == AMIGA_KEY_IGNORED);  /* read on */
+  return key;
+}
+
+/*
+ * Ask the console for its size: CSI 0 SPACE q answers
+ * CSI 1;1;<rows>;<cols> SPACE r.
+ */
+void
+mirb_term_get_size(mirb_term *term)
+{
+  char buf[32];
+  int rows, cols, c;
+  mrb_bool was_raw = term->raw_mode;
+  BPTR out = Output();
+
+  if (!term->supported) return;
+  if (!was_raw && !SetMode(Input(), 1)) return;
+
+  fflush(stdout);
+  Write(out, "\x9b" "0 q", 4);
+  c = amiga_getc(500000);
+  while (c >= 0 && c != AMIGA_CSI) {     /* skip anything typed ahead */
+    c = amiga_getc(AMIGA_ESC_WAIT);
+  }
+  if (c == AMIGA_CSI && amiga_read_csi(buf, sizeof(buf)) == 'r' &&
+      sscanf(buf, "1;1;%d;%d", &rows, &cols) == 2 && rows > 0 && cols > 0) {
+    term->rows = rows;
+    term->cols = cols;
+  }
+
+  if (!was_raw) SetMode(Input(), 0);
+}
+
 #else /* Windows */
 
 /*
@@ -316,13 +518,24 @@ mirb_term_cursor_left(int n)
 void
 mirb_term_cursor_col(int col)
 {
+#ifdef __amigaos__
+  /* the Amiga console knows no CSI n G */
+  putchar('\r');
+  if (col > 1) printf("\033[%dC", col - 1);
+#else
   printf("\033[%dG", col);
+#endif
 }
 
 void
 mirb_term_clear_line(void)
 {
+#ifdef __amigaos__
+  /* the Amiga console's CSI K always clears to the end of the line */
+  printf("\r\033[K");
+#else
   printf("\033[2K");
+#endif
 }
 
 void

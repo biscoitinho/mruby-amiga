@@ -896,8 +896,9 @@ handle_key(mirb_editor *ed, int key, mirb_edit_result *result)
         perform_dedent(&ed->buf);
       }
     }
-#ifdef MRB_UTF8_STRING
-    /* Handle UTF-8 multibyte characters (bytes >= 0x80) */
+#if defined(MRB_UTF8_STRING) || defined(__amigaos__)
+    /* Handle UTF-8 multibyte characters (bytes >= 0x80); on AmigaOS,
+       8-bit characters of the ISO-8859 code pages */
     else if (key >= 128 && key <= 255) {
       mirb_history_browse_stop(&ed->hist);
       mirb_buffer_insert_char(&ed->buf, (char)key);
