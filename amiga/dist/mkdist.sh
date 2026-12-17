@@ -23,6 +23,7 @@ rm -rf "$out"
 mkdir -p "$out/mruby/examples"
 for b in mruby mirb mrbc; do
   "$strip" -o "$out/mruby/$b" "$bin/$b"
+  chmod 755 "$out/mruby/$b"         # vamos turns the x bit into the Amiga e bit
 done
 cp "$here"/examples/*.rb "$out/mruby/examples/"
 cp "$root/amiga/README.md" "$out/mruby/ReadMe.md"
