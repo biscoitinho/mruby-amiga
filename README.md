@@ -1,3 +1,23 @@
+# mruby for classic AmigaOS
+
+> **This is a fork of [mruby](https://github.com/mruby/mruby) 4.1.1 ported
+> to classic AmigaOS 3.x (m68k, 68020+).** It provides `mruby`, `mirb` and
+> `mrbc` as native AmigaShell programs that need no ixemul.library and no FPU.
+>
+> - **Download, first steps, limitations, and a record of every change and why it
+>   was needed:** [amiga/README.md](amiga/README.md)
+> - **Build:** `rake MRUBY_CONFIG=build_config/m68k-amigaos.rb` with
+>   [m68k-amigaos-gcc](https://github.com/AmigaPorts/m68k-amigaos-gcc)
+>
+> ```
+> 1.Work:> mruby -e 'puts "Hello, Amiga!"'
+> Hello, Amiga!
+> ```
+>
+> The upstream mruby README follows.
+
+---
+
 <div align="center">
   <p>
     <a href="https://mruby.org/">
