@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <time.h>
 
 #include <mruby.h>
 #include <mruby/string.h>
@@ -48,6 +49,12 @@ mrb_dirtest_setup(mrb_state *mrb, mrb_value klass)
   snprintf(buf, sizeof(buf), "%s\\mruby-dir-test.XXXXXX", cwd);
   if ((_mktemp(buf) == NULL) || mrb_hal_dir_mkdir(mrb, buf, 0) != 0) {
     mrb_raisef(mrb, E_RUNTIME_ERROR, "mkdtemp(%s) failed", buf);
+  }
+#elif defined(__amigaos__)
+  /* no P_tmpdir or mkdtemp(); T: is the AmigaOS temporary directory */
+  snprintf(buf, sizeof(buf), "T:mruby-dir-test.%lx", (unsigned long)time(NULL));
+  if (mrb_hal_dir_mkdir(mrb, buf, 0755) != 0) {
+    mrb_raisef(mrb, E_RUNTIME_ERROR, "mkdir(%s) failed", buf);
   }
 #else
   snprintf(buf, sizeof(buf), "%s/mruby-dir-test.XXXXXX", P_tmpdir);

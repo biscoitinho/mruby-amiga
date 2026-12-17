@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if !defined(_WIN32) && !defined(_WIN64)
+#if !defined(_WIN32) && !defined(_WIN64) && !defined(__amigaos__)
 #include <unistd.h>
 #include <termios.h>
 #include <sys/ioctl.h>
@@ -349,7 +349,7 @@ mirb_term_clear_below(void)
   printf("\033[J");
 }
 
-#if !defined(_WIN32) && !defined(_WIN64)
+#if !defined(_WIN32) && !defined(_WIN64) && !defined(__amigaos__)
 /*
  * Query terminal background color using OSC 11 escape sequence
  *

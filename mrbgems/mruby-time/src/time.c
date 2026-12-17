@@ -65,8 +65,9 @@ double round(double x) {
 
 /** Time class configuration */
 
-/* Platform detection for Windows variants */
-#if defined(_MSC_VER) && _MSC_VER < 1900 || defined(__MINGW64__) || defined(__MINGW32__)
+/* Platform detection for Windows variants (and AmigaOS libnix, whose
+   strftime() has no "%z" either) */
+#if defined(_MSC_VER) && _MSC_VER < 1900 || defined(__MINGW64__) || defined(__MINGW32__) || defined(__amigaos__)
 #define MRB_TIME_WINDOWS_NO_STRFTIME_Z
 #endif
 
@@ -535,7 +536,7 @@ current_mrb_time(mrb_state *mrb)
   struct mrb_time tmzero = {0}; /* Used to initialize the new mrb_time struct */
   time_t sec, nsec;
 
-#if defined(TIME_UTC) && !defined(__ANDROID__)
+#if defined(TIME_UTC) && !defined(__ANDROID__) && !defined(__amigaos__) /* libnix declares TIME_UTC but has no timespec_get() */
   {
     struct timespec ts;
     timespec_get(&ts, TIME_UTC);

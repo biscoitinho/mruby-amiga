@@ -79,7 +79,7 @@ mrb_io_test_io_setup(mrb_state *mrb, mrb_value self)
   mode_t mask;
   FILE *fp;
   int i;
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(__amigaos__)
   struct sockaddr_un sun0 = { 0 }; /* Initialize them all because it is environment dependent */
 #endif
 
@@ -88,7 +88,9 @@ mrb_io_test_io_setup(mrb_state *mrb, mrb_value self)
   mask = umask(077);
   for (i = 0; i < IDX_COUNT; i++) {
     mrb_value fname = mrb_str_new_capa(mrb, 0);
-#if !defined(_WIN32)
+#if defined(__amigaos__)
+    mrb_str_cat_lit(mrb, fname, "T:");  /* the AmigaOS temporary directory */
+#elif !defined(_WIN32)
     /*
      * Workaround for not being able to bind a socket to some file systems
      * (e.g. vboxsf, NFS). [#4981]
@@ -135,6 +137,7 @@ mrb_io_test_io_setup(mrb_state *mrb, mrb_value self)
     mrb_raise(mrb, E_RUNTIME_ERROR, "can't make a symbolic link");
   }
 
+#if !defined(__amigaos__)  /* no AF_UNIX sockets on AmigaOS */
   unlink(fnames[IDX_SOCKET]);
   fds[IDX_SOCKET] = socket(AF_UNIX, SOCK_STREAM, 0);
   if (fds[IDX_SOCKET] == -1) {
@@ -149,6 +152,7 @@ mrb_io_test_io_setup(mrb_state *mrb, mrb_value self)
                errno);
   }
   close(fds[IDX_SOCKET]);
+#endif
 #endif
 
   return mrb_true_value();

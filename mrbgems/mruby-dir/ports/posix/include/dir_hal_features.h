@@ -14,14 +14,14 @@
 #define MRUBY_DIR_HAL_FEATURES_H
 
 /* seekdir(3) and telldir(3): `Dir#seek` and `Dir#tell`.  Android's are not
-   reliable. */
-#if !defined(__ANDROID__)
+   reliable, and AmigaOS libnix has neither. */
+#if !defined(__ANDROID__) && !defined(__amigaos__)
 # define MRB_HAL_DIR_HAS_SEEK
 # define MRB_HAL_DIR_HAS_TELL
 #endif
 
-/* chroot(2): `Dir.chroot`.  Android forbids it and DJGPP has none. */
-#if !defined(__ANDROID__) && !defined(__MSDOS__)
+/* chroot(2): `Dir.chroot`.  Android forbids it; DJGPP and AmigaOS have none. */
+#if !defined(__ANDROID__) && !defined(__MSDOS__) && !defined(__amigaos__)
 # define MRB_HAL_DIR_HAS_CHROOT
 #endif
 
