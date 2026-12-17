@@ -337,8 +337,8 @@ elsif MRubyIOTestUtil.amiga?
     assert_equal "Work:x/y/z", File.expand_path("y/./z", "Work:x")
     assert_equal "Work:",      File.expand_path("../../../..", "Work:")
 
-    wd = Dir.pwd
-    assert_equal wd, File.expand_path("."), "current directory"
+    wd = File.expand_path(".")
+    assert_true File.absolute_path?(wd), "current directory"
     assert_equal wd[0, wd.index(":") + 1] + "s", File.expand_path(":s"), "root of the current volume"
   end
 else

@@ -396,6 +396,37 @@ mrb_hal_io_lseek(mrb_state *mrb, int fd, mrb_int offset, int whence)
       return -1;
   }
 
+  /* libnix grows the file when asked to seek past its end, even on a
+     handle opened for reading, filling the gap with whatever was on the
+     disk.  POSIX leaves the size alone, so stop at the end instead and
+     answer with the position asked for: reads there find end of file. */
+  {
+    struct stat st;
+    off_t target;
+
+    if (fstat(fd, &st) == 0 && S_ISREG(st.st_mode)) {
+      if (posix_whence == SEEK_SET) {
+        target = (off_t)offset;
+      }
+      else if (posix_whence == SEEK_CUR) {
+        off_t cur = lseek(fd, 0, SEEK_CUR);
+        if (cur < 0) return -1;
+        target = cur + (off_t)offset;
+      }
+      else {
+        target = st.st_size + (off_t)offset;
+      }
+      if (target < 0) {
+        errno = EINVAL;
+        return -1;
+      }
+      if (target > st.st_size) {
+        if (lseek(fd, 0, SEEK_END) < 0) return -1;
+        return (mrb_int)target;
+      }
+    }
+  }
+
   return (mrb_int)lseek(fd, (off_t)offset, posix_whence);
 }
 
