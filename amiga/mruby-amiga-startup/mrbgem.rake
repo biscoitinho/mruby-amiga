@@ -7,12 +7,13 @@ MRuby::Gem::Specification.new('mruby-amiga-startup') do |spec|
   #   amiga_stack.c   main() runs on a 256 KB stack (__wrap_main)
   #   amiga_locale.c  localeconv() always has a decimal point (__wrap_localeconv)
   #   amiga_math.c    floor() and ceil() without mathieeedoubbas.library
+  #   amiga_errno.c   errno set from IoErr() where libnix leaves it; O_EXCL
   # and a generated "$VER:" string (amiga_version.c) for the Version command.
   # Kept out of src/ (and so out of libmruby), each object becomes a
   # prerequisite of every program, which links it in: mrbc too, which does
   # not link libmruby.
   build = spec.build
-  objs = %w[amiga_stack amiga_locale amiga_math].map do |name|
+  objs = %w[amiga_stack amiga_locale amiga_math amiga_errno].map do |name|
     src = "#{spec.dir}/startup/#{name}.c"
     obj = objfile("#{spec.build_dir}/startup/#{name}")
     file obj => src do |t|
@@ -41,7 +42,9 @@ MRuby::Gem::Specification.new('mruby-amiga-startup') do |spec|
   end
   objs << ver_obj
 
-  build.linker.flags << '-Wl,--wrap=main' << '-Wl,--wrap=localeconv' << '-Wl,--wrap=floor' << '-Wl,--wrap=ceil'
+  wrapped = %w[main localeconv floor ceil
+               open opendir mkdir rmdir chdir unlink rename stat lstat readlink]
+  build.linker.flags << "-Wl,#{wrapped.map { |f| "--wrap=#{f}" }.join(',')}"
 
   # a program's link takes its prerequisites as objects
   %w[mruby mirb mrbc mrbtest].each do |bin|

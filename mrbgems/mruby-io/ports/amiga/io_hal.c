@@ -246,8 +246,18 @@ mrb_hal_io_umask(mrb_state *mrb, mrb_int mask)
 int
 mrb_hal_io_ftruncate(mrb_state *mrb, int fd, mrb_int length)
 {
+  off_t pos;
+  int r;
   (void)mrb;
-  return ftruncate(fd, (off_t)length);
+
+  /* AmigaDOS SetFileSize(), under libnix's ftruncate(), can move the
+     file position; POSIX leaves it where it was */
+  pos = lseek(fd, 0, SEEK_CUR);
+  r = ftruncate(fd, (off_t)length);
+  if (pos >= 0 && lseek(fd, 0, SEEK_CUR) != pos) {
+    lseek(fd, pos, SEEK_SET);
+  }
+  return r;
 }
 
 int

@@ -216,6 +216,16 @@ mrb_io_test_rmdir(mrb_state *mrb, mrb_value klass)
 }
 
 static mrb_value
+mrb_io_amiga_p(mrb_state *mrb, mrb_value klass)
+{
+#if defined(__amigaos__)
+  return mrb_true_value();
+#else
+  return mrb_false_value();
+#endif
+}
+
+static mrb_value
 mrb_io_win_p(mrb_state *mrb, mrb_value klass)
 {
 #if defined(_WIN32)
@@ -270,6 +280,7 @@ mrb_mruby_io_gem_test(mrb_state* mrb)
   mrb_define_class_method(mrb, io_test, "mkdtemp", mrb_io_test_mkdtemp, MRB_ARGS_REQ(1));
   mrb_define_class_method(mrb, io_test, "rmdir", mrb_io_test_rmdir, MRB_ARGS_REQ(1));
   mrb_define_class_method(mrb, io_test, "win?", mrb_io_win_p, MRB_ARGS_NONE());
+  mrb_define_class_method(mrb, io_test, "amiga?", mrb_io_amiga_p, MRB_ARGS_NONE());
 
   mrb_define_const(mrb, io_test, "MRB_USE_IO_PREAD_PWRITE", mrb_bool_value(MRB_USE_IO_PREAD_PWRITE_ENABLED));
 

@@ -320,6 +320,27 @@ if MRubyIOTestUtil.win?
     assert_equal "#{alt1}/x", File.expand_path("#{alt1}x", "#{alt2}y")
     assert_equal "#{alt1}/y/x", File.expand_path("#{alt1}x", "./y")
   end
+elsif MRubyIOTestUtil.amiga?
+  assert('File.expand_path (for AmigaOS)') do
+    assert_equal "Work:",      File.expand_path("..", "Work:tmp"),       "parent path with base_dir (1)"
+    assert_equal "Work:tmp",   File.expand_path("..", "Work:tmp/mruby"), "parent path with base_dir (2)"
+    assert_equal "Work:tmp",   File.expand_path("/", "Work:tmp/mruby"),  "AmigaDOS parent"
+    assert_equal "Work:b",     File.expand_path("a//b", "Work:"),        "empty component is the parent"
+
+    assert_equal "Work:home",  File.expand_path("Work:home"),      "absolute"
+    assert_equal "Work:home",  File.expand_path("Work:home", "."), "absolute with base_dir"
+    assert_equal "Work:home",  File.expand_path("Work:home/"),     "trailing separator"
+    assert_equal "Work:",      File.expand_path("Work:"),          "volume alone"
+
+    assert_equal "Work:hoge",  File.expand_path("Work:tmp/../hoge")
+    assert_equal "Work:x/y",   File.expand_path("y", "Work:x")
+    assert_equal "Work:x/y/z", File.expand_path("y/./z", "Work:x")
+    assert_equal "Work:",      File.expand_path("../../../..", "Work:")
+
+    wd = Dir.pwd
+    assert_equal wd, File.expand_path("."), "current directory"
+    assert_equal wd[0, wd.index(":") + 1] + "s", File.expand_path(":s"), "root of the current volume"
+  end
 else
   assert('File.expand_path') do
     assert_equal "/",    File.expand_path("..", "/tmp"),       "parent path with base_dir (1)"
@@ -363,6 +384,16 @@ if MRubyIOTestUtil.win?
     assert_false File.absolute_path?("")
     assert_false File.absolute_path?("/")
     assert_false File.absolute_path?("c:")
+  end
+elsif MRubyIOTestUtil.amiga?
+  assert('File.absolute_path? (for AmigaOS)') do
+    assert_true File.absolute_path?("Work:")
+    assert_true File.absolute_path?("Work:a/b")
+    assert_true File.absolute_path?(":a")
+    assert_false File.absolute_path?("")
+    assert_false File.absolute_path?("a")
+    assert_false File.absolute_path?("/a")
+    assert_false File.absolute_path?("a/b:c")
   end
 else
   assert('File.absolute_path?') do

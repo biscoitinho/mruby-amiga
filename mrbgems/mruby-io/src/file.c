@@ -361,6 +361,10 @@ path_absolute_p(const char *path)
 #ifdef _WIN32
   return UNC_PATH_P(path) ||
          (ISALPHA(path[0]) && VOLSEP_P(path[1]) && DIRSEP_P(path[2]));
+#elif defined(__amigaos__)
+  /* "Work:", "Work:dir/file", ":dir" (the current volume's root) */
+  const char *colon = strchr(path, ':');
+  return colon != NULL && memchr(path, '/', colon - path) == NULL;
 #else
   return DIRSEP_P(path[0]);
 #endif
@@ -484,6 +488,108 @@ path_gethome(mrb_state *mrb, const char **pathp)
   return RSTRING_CSTR(mrb, path);
 }
 
+#ifdef __amigaos__
+/*
+ * AmigaDOS paths: "Volume:dir/dir/file".  A path is absolute when it names
+ * a volume (or ":" for the current one).  In a relative path a leading "/"
+ * or an empty component ("a//b") means the parent directory, as in
+ * AmigaDOS; "." and ".." are honoured too, as Ruby programs use them.
+ */
+
+/* the volume part of an absolute path, colon included; ":" alone means
+   the current directory's volume */
+static mrb_value
+amiga_path_volume(mrb_state *mrb, const char *path, const char **rest)
+{
+  const char *colon = strchr(path, ':');
+
+  mrb_assert(colon != NULL);
+  *rest = colon + 1;
+  if (colon == path) {
+    const char *wd = path_getwd(mrb);
+    const char *wcolon = strchr(wd, ':');
+    if (wcolon) return mrb_str_new(mrb, wd, wcolon + 1 - wd);
+  }
+  return mrb_str_new(mrb, path, colon + 1 - path);
+}
+
+static void
+amiga_path_apply(mrb_state *mrb, mrb_value ary, const char *p)
+{
+  int ai = mrb_gc_arena_save(mrb);
+
+  for (;;) {
+    const char *s = p;
+    while (*p && *p != '/') p++;
+    ptrdiff_t len = p - s;
+
+    if (len == 0) {
+      if (*p != '/') break;                   /* end of path */
+      if (RARRAY_LEN(ary) > 0) mrb_ary_pop(mrb, ary);   /* "/": parent */
+    }
+    else if (len == 1 && s[0] == '.') {
+      /* this directory */
+    }
+    else if (len == 2 && s[0] == '.' && s[1] == '.') {
+      if (RARRAY_LEN(ary) > 0) mrb_ary_pop(mrb, ary);
+    }
+    else {
+      mrb_ary_push(mrb, ary, mrb_str_new(mrb, s, len));
+      mrb_gc_arena_restore(mrb, ai);
+    }
+    if (*p == '\0') break;
+    p++;
+  }
+}
+
+/* volume and components of an absolute path */
+static mrb_value
+amiga_path_split_abs(mrb_state *mrb, const char *path, mrb_value ary)
+{
+  const char *rest;
+  mrb_value vol = amiga_path_volume(mrb, path, &rest);
+  amiga_path_apply(mrb, ary, rest);
+  return vol;
+}
+
+static mrb_value
+path_expand(mrb_state *mrb, const char *path, const char *base, mrb_bool tilda)
+{
+  mrb_value ary = mrb_ary_new(mrb);
+  mrb_value vol;
+
+  if (tilda && path[0] == '~') {
+    const char *home = path_gethome(mrb, &path);
+    vol = amiga_path_split_abs(mrb, home, ary);
+  }
+  else if (path_absolute_p(path)) {
+    vol = amiga_path_split_abs(mrb, path, ary);
+    path = "";
+  }
+  else {
+    if (tilda && base[0] == '~') {
+      const char *home = path_gethome(mrb, &base);
+      vol = amiga_path_split_abs(mrb, home, ary);
+      amiga_path_apply(mrb, ary, base);
+    }
+    else if (path_absolute_p(base)) {
+      vol = amiga_path_split_abs(mrb, base, ary);
+    }
+    else {
+      vol = amiga_path_split_abs(mrb, path_getwd(mrb), ary);
+      amiga_path_apply(mrb, ary, base);
+    }
+  }
+  amiga_path_apply(mrb, ary, path);
+
+  mrb_value ret = mrb_str_dup(mrb, vol);
+  for (mrb_int i = 0; i < RARRAY_LEN(ary); i++) {
+    if (i > 0) mrb_str_cat_lit(mrb, ret, "/");
+    mrb_str_cat_str(mrb, ret, RARRAY_PTR(ary)[i]);
+  }
+  return ret;
+}
+#else
 static mrb_value
 path_expand(mrb_state *mrb, const char *path, const char *base, mrb_bool tilda)
 {
@@ -561,6 +667,7 @@ path_expand(mrb_state *mrb, const char *path, const char *base, mrb_bool tilda)
 
   return ret;
 }
+#endif /* __amigaos__ */
 
 static mrb_value
 mrb_file_expand_path(mrb_state *mrb, mrb_value self)
