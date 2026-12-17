@@ -266,7 +266,46 @@ read_irep_record_1(mrb_state *mrb, const uint8_t *bin, const uint8_t *end, size_
         }
         break;
 #else
-        return FALSE;
+        /* A 64-bit literal from a compiler with a 64-bit mrb_int (e.g. mrbc
+           on a PC): keep it if it fits, else read it as a bigint literal. */
+        {
+          if (src + sizeof(uint32_t)*2 > end) return FALSE;
+          uint64_t u64 = bin_to_uint32(src);
+          src += sizeof(uint32_t);
+          u64 <<= 32;
+          u64 |= bin_to_uint32(src);
+          src += sizeof(uint32_t);
+          int64_t i64 = (int64_t)u64;
+          if (INT32_MIN <= i64 && i64 <= INT32_MAX) {
+            pool[i].tt = IREP_TT_INT32;
+            pool[i].u.i32 = (int32_t)i64;
+          }
+          else {
+# ifdef MRB_USE_BIGINT
+            /* same layout as the compiler's: length, signed base, digits */
+            static const char hex[] = "0123456789abcdef";
+            char digits[16];
+            int n = 0;
+            uint64_t mag = (i64 < 0) ? (uint64_t)0 - u64 : u64;
+            char *p;
+
+            do {
+              digits[n++] = hex[mag & 0xf];
+              mag >>= 4;
+            } while (mag);
+            p = (char*)mrb_malloc(mrb, n + 3);
+            p[0] = (char)n;
+            p[1] = (char)((i64 < 0) ? -16 : 16);
+            for (int k = 0; k < n; k++) p[2+k] = digits[n-1-k];
+            p[n+2] = '\0';
+            pool[i].tt = IREP_TT_BIGINT;
+            pool[i].u.str = (const char*)p;
+# else
+            return FALSE;
+# endif
+          }
+        }
+        break;
 #endif
 
       case IREP_TT_BIGINT:

@@ -242,10 +242,19 @@ typedef struct mrb_heap_page {
   RVALUE *freelist;
   struct mrb_heap_page *next;
   struct mrb_heap_page *free_next;
-  mrb_bool old:1;
-  mrb_bool region:1;             /* from contiguous region, not malloc */
+  /* The flags fill a whole 32-bit word.  Where the ABI aligns pointers and
+     structs to 2 bytes only (m68k), a 1-byte bitfield would start objects[]
+     at an address with bit 1 set, which word boxing reads as a tag. */
+  uint16_t old:1;
+  uint16_t region:1;             /* from contiguous region, not malloc */
+  uint16_t reserved_;
   RVALUE objects[MRB_HEAP_PAGE_SIZE];
 } mrb_heap_page;
+
+/* word boxing tags the low bits of object pointers */
+mrb_static_assert(offsetof(mrb_heap_page, objects) % 4 == 0, "heap objects must be 4-byte aligned");
+mrb_static_assert(sizeof(RVALUE) % 4 == 0, "RVALUE size must keep objects 4-byte aligned");
+mrb_static_assert(sizeof(mrb_heap_page) % 4 == 0, "heap pages carved from a region must stay 4-byte aligned");
 
 typedef struct mrb_heap_region {
   struct mrb_heap_region *next;
