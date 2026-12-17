@@ -1,4 +1,4 @@
-Short:        Ruby language interpreter (mruby @VERSION@)
+Short:        Lightweight Ruby language interpreter
 Author:       mruby developers, AmigaOS port by @AUTHOR@
 Uploader:     @UPLOADER@
 Type:         dev/lang
