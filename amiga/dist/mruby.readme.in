@@ -23,7 +23,8 @@ eval and metaprogramming, File, Dir, Time.
   mruby   runs a Ruby script:      mruby hello.rb
           or a one-liner:          mruby -e "puts 6 * 7"
           or compiled bytecode:    mruby -b hello.mrb
-  mirb    interactive Ruby prompt (type exit to leave)
+  mirb    interactive Ruby prompt with line editing, history and
+          Tab completion (type exit to leave)
   mrbc    compiles a script to bytecode:  mrbc hello.rb
 
 Requirements
@@ -51,13 +52,15 @@ Limitations
 - no Thread, Process, ENV or sockets (as in mruby on any system)
 - no running other programs from Ruby yet: no system, backticks
   or IO.popen
-- no line editing or history in mirb yet
+- a file opened for writing is locked (AmigaDOS rules), so it
+  cannot be opened a second time
 - strings are bytes (Latin-1 works fine), not UTF-8
 
 See ReadMe.md for first steps, all limitations and a description of
 every change made for AmigaOS.  The full source, build instructions
-for the m68k-amigaos-gcc cross compiler and the test suite (1487
-tests passing) are at:
+for the m68k-amigaos-gcc cross compiler and the test suite (2455
+of 2558 tests pass on AmigaOS 3.x; the rest need UTF-8, running other
+programs or Unix file semantics) are at:
 
   https://github.com/biscoitinho/mruby-amiga
 
