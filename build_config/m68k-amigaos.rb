@@ -51,6 +51,8 @@ MRuby::CrossBuild.new('m68k-amigaos' + (ENV['AMIGA_BUILD_SUFFIX'] || '')) do |co
 
   # AmigaOS startup glue: 256 KB stack, C locale (see amiga/mruby-amiga-startup)
   conf.gem File.expand_path('../amiga/mruby-amiga-startup', __dir__)
+  # system, backticks, IO.popen and ENV (see amiga/mruby-amiga-system)
+  conf.gem File.expand_path('../amiga/mruby-amiga-system', __dir__)
 
   conf.gem core: 'mruby-bin-mrbc'
   conf.gem core: 'mruby-bin-mirb'
@@ -60,6 +62,6 @@ MRuby::CrossBuild.new('m68k-amigaos' + (ENV['AMIGA_BUILD_SUFFIX'] || '')) do |co
   conf.enable_test
   conf.test_runner do |t|
     t.command = ENV['VAMOS'] || 'vamos'
-    t.flags = %w[-C 68020 -m 8192 -s 512 -q --]
+    t.flags = ['-C', cpu == '-m68000' ? '68000' : '68020', *%w[-m 8192 -s 512 -q --]]
   end
 end

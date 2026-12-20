@@ -2,7 +2,7 @@ Short:        Lightweight Ruby language interpreter
 Author:       mruby developers, AmigaOS port by @AUTHOR@
 Uploader:     @UPLOADER@
 Type:         dev/lang
-Version:      @VERSION@
+Version:      @VERSION@-2
 Architecture: m68k-amigaos >= 3.0.0
 Requires:     68020+, 2 MB free RAM
 Distribution: Aminet
@@ -18,7 +18,9 @@ is a port of the current release to classic AmigaOS 3.x.
 It is a modern Ruby: classes and modules, blocks, exceptions,
 fibers, enumerators, unlimited-size integers, rationals, complex
 numbers, regular expressions, Struct, Set, sprintf, pack/unpack,
-eval and metaprogramming, File, Dir, Time.
+eval and metaprogramming, File, Dir, Time.  It can run AmigaDOS
+commands (system, backticks, IO.popen) and read and set Shell
+variables through ENV.
 
   mruby   runs a Ruby script:      mruby hello.rb
           or a one-liner:          mruby -e "puts 6 * 7"
@@ -45,13 +47,15 @@ Try the scripts in the examples drawer:
   mruby hello.rb
   mruby demo.rb
   mruby primes.rb 20000
+  mruby diskreport.rb          how full each disk is
+  mruby diskreport.rb Work:    what takes the space in Work:
 
 Limitations
 -----------
 - no require: load helper files with  mruby -r lib.rb main.rb
-- no Thread, Process, ENV or sockets (as in mruby on any system)
-- no running other programs from Ruby yet: no system, backticks
-  or IO.popen
+- no Thread or sockets (as in mruby on any system)
+- commands run one at a time: their output goes through a file
+  in T:, there are no pipes or background processes
 - a file opened for writing is locked (AmigaDOS rules), so it
   cannot be opened a second time
 - strings are bytes (Latin-1 works fine), not UTF-8
@@ -66,7 +70,9 @@ programs or Unix file semantics) are at:
 
 History
 -------
-@VERSION@ (@DATE@)  first AmigaOS release
+@VERSION@-2 (@DATE@)  system, backticks, IO.popen, $? and ENV;
+                        example diskreport.rb
+@VERSION@-1 (2026-12-17)  first AmigaOS release
 
 License
 -------

@@ -129,6 +129,39 @@ The standard mruby library, plus the `stdlib`, `stdlib-ext`, `math` and
 - `eval`, `binding`, `Method`, `instance_variable_get` and other
   metaprogramming
 - `File`, `IO`, `Dir`, `Errno::*`, `Time`, `sleep`, `exit`
+- AmigaDOS commands from Ruby: `system`, backticks, `IO.popen`, `$?`, and
+  `ENV` for Shell variables (see below)
+
+## Running AmigaDOS commands
+
+```ruby
+system "List RAM:"                     # true if it returned 0
+system "Copy", "Work:My File", "RAM:"  # arguments are quoted for you
+puts `Version`                         # its output as a String
+p $?.exitstatus                        # 0, 5 (WARN), 10 (ERROR), 20 (FAIL)
+IO.popen("Info") { |io| io.read }      # the same as backticks
+IO.popen('mruby -e "puts STDIN.read.upcase"', "w") { |io| io.puts "hi" }
+ENV["Workbench"]                       # Shell variables, local then global
+ENV["MYVAR"] = "x"                     # a local variable, put back on exit
+```
+
+- Commands run in the user's Shell through `SystemTagList()`, so aliases,
+  resident and internal commands work as when typed.
+- AmigaOS 3 has no pipes between programs. A command's output goes to a
+  file in `T:` first, and Ruby reads it when the command has finished; a
+  command fed by `IO.popen(cmd, "w")` starts when the block ends (or the
+  IO is closed). Nothing runs in the background.
+- `system` returns `true` for return code 0, `false` for any other, and
+  `nil` when the command could not be started. `$?` is a
+  `Process::Status` with `exitstatus` and `success?`.
+- `ENV["x"]` reads a local Shell variable (`Set`) first, then a global one
+  (`SetEnv`, a file in `ENV:`). `ENV["x"] = "y"` sets a local variable, which
+  the commands you run see. mruby puts every variable it changed back the
+  way it was when it ends.
+
+[`examples/diskreport.rb`](dist/examples/diskreport.rb) uses this: without
+arguments it shows how full each disk is (from `Info`), and with a
+directory it lists what takes the most space in it.
 
 ## Limitations
 
@@ -139,16 +172,15 @@ CRuby, and some come from AmigaOS.
 
 - No `require`. Load helper files up front with `-r`:
   `mruby -r lib.rb -r util.rb main.rb`. Gems are compiled into the binary.
-- No `Thread`, `Process`, `fork`, `ENV`, `Socket`, or `String#encoding`
-  (they are not part of mruby's standard gems).
+- No `Thread`, `fork`, `Socket`, or `String#encoding` (they are not part
+  of mruby's standard gems). `Process` has only `Process::Status`.
 - `File.write` and `File.readlines` do not exist. Use
   `File.open(name, "w") { |f| f.write(...) }`.
 
 **Specific to this AmigaOS port:**
 
-- **No running other programs from Ruby.** `IO.popen` and backticks raise
-  `NotImplementedError`, and there is no `system`. A later version may add
-  these through `dos.library` `SystemTagList()`.
+- **Commands run one at a time**, to the end: there are no pipes or
+  background processes (see *Running AmigaDOS commands*).
 - **No `File#flock`.** AmigaOS has no Unix-style advisory locks.
 - **No `Dir#seek`, `Dir#tell` or `Dir.chroot`.**
 - **`IO.select`** always reports files and the console as ready (there is
@@ -363,6 +395,15 @@ a carriage return and cursor-right or erase-to-end-of-line.
 **Tests.** Temporary files go to `T:`, and the Unix-socket fixture is
 skipped.
 
+**`amiga/mruby-amiga-system`: new gem.** `Kernel#system`, backticks,
+`IO.popen` and `$?` run commands with `SystemTagList()`, synchronously,
+with their input or output on a file in `T:` (`mrblib/system.rb`, which
+replaces the `IO.popen` that `mruby-io` leaves unimplemented here). `ENV`
+reads Shell variables with `GetVar()` and sets local ones with `SetVar()`;
+the gem remembers each variable it changed and restores it when the mruby
+state is closed, because local variables belong to the Shell process, not
+to mruby.
+
 ### Build configuration (`build_config/m68k-amigaos.rb`)
 
 This is a standard `MRuby::CrossBuild` for `m68k-amigaos-gcc -noixemul`.
@@ -370,9 +411,11 @@ It uses the platform ports `:amiga` first, then `:posix`.
 
 ## Ideas / TODO
 
-- `Kernel#system`, backticks and `IO.popen` through `SystemTagList()`
-- `ENV` backed by `GetVar()`/`SetVar()`
-- a 68000 build for unexpanded A500s, and 68040/68060 + FPU builds
+- a 68000 build for A500 and A600 with Kickstart 3.x. It builds
+  (`AMIGA_CPU=-m68000 AMIGA_BUILD_SUFFIX=-000`) and passes the tests under
+  vamos, which does not trap odd-address accesses; it has not been tried on
+  a real or emulated 68000 with Kickstart 3.x yet.
+- 68040/68060 + FPU builds
 - an `Amiga` module: `Amiga.version`, ARexx ports, `intuition` requesters…
 
 ## License
