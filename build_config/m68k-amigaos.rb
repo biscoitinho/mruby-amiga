@@ -53,6 +53,8 @@ MRuby::CrossBuild.new('m68k-amigaos' + (ENV['AMIGA_BUILD_SUFFIX'] || '')) do |co
   conf.gem File.expand_path('../amiga/mruby-amiga-startup', __dir__)
   # system, backticks, IO.popen and ENV (see amiga/mruby-amiga-system)
   conf.gem File.expand_path('../amiga/mruby-amiga-system', __dir__)
+  # raw keys, window size and screen output for text UIs (see amiga/mruby-amiga-console)
+  conf.gem File.expand_path('../amiga/mruby-amiga-console', __dir__)
 
   conf.gem core: 'mruby-bin-mrbc'
   conf.gem core: 'mruby-bin-mirb'

@@ -131,6 +131,8 @@ The standard mruby library, plus the `stdlib`, `stdlib-ext`, `math` and
 - `File`, `IO`, `Dir`, `Errno::*`, `Time`, `sleep`, `exit`
 - AmigaDOS commands from Ruby: `system`, backticks, `IO.popen`, `$?`, and
   `ENV` for Shell variables (see below)
+- `Amiga::Console` for full-screen text interfaces in a Shell window: keys
+  one at a time, window size, cursor and colours (see below)
 
 ## Running AmigaDOS commands
 
@@ -162,6 +164,60 @@ ENV["MYVAR"] = "x"                     # a local variable, put back on exit
 [`examples/diskreport.rb`](dist/examples/diskreport.rb) uses this: without
 arguments it shows how full each disk is (from `Info`), and with a
 directory it lists what takes the most space in it.
+
+## Text user interfaces: `Amiga::Console`
+
+A Shell window normally hands a program whole lines, after Return.
+`Amiga::Console` switches it to raw mode, so a script gets every key at
+once, arrows and function keys included, and can draw a full-screen
+interface with the console's own control sequences, without curses.
+
+```ruby
+C = Amiga::Console
+rows, cols = C.size                   # the window, e.g. [26, 61]
+C.raw_mode do                         # puts the window back afterwards
+  C.write C.clear + C.hide_cursor +
+          C.move(1, 1) + C.style(:inverse) + " Title ".ljust(cols) + C.style +
+          C.move(3, 3) + C.style(fg: 2) + "highlighted" + C.style
+  loop do
+    key = C.getkey                    # "a", :up, :enter, :f1 ... or nil
+    break if key == "q" || key == :esc
+  end
+  C.write C.show_cursor + C.clear
+end
+```
+
+- `Console.getkey(timeout = nil)` waits for a key (at most `timeout`
+  seconds) and returns a one-character String for ordinary keys, or a
+  Symbol: `:up :down :left :right`, `:shift_up :shift_down :shift_left
+  :shift_right`, `:enter :tab :shift_tab :backspace :delete :esc :help`,
+  `:f1`..`:f10` and `:shift_f1`..`:shift_f10`; `nil` when the time ran
+  out. It needs raw mode.
+- `Console.raw = true/false`, `Console.raw?`, and `Console.raw_mode { }`,
+  which restores the old mode even when the block raises. If a script ends
+  with the window still raw, the gem puts it back, so the Shell never stays
+  unusable.
+- `Console.size` asks the window for its size (`[rows, cols]`, `[24, 80]`
+  when the output is not a console window). Ask again when the user may
+  have resized the window.
+- `Console.write(str)` sends a string straight to the window in one
+  `Write()`; build a whole screen in one string and write it at once, it
+  is much faster than many small `print`s.
+- `clear`, `move(row, col)` (from 1), `clear_line`, `hide_cursor`,
+  `show_cursor` and `style(*attrs, fg:, bg:)` return control sequences as
+  strings. Attributes are `:bold`, `:italic`, `:underline` and `:inverse`;
+  colours are Workbench pens 0-7 (0 background, 1 text, 2 highlight, 3
+  fill), so they follow the user's palette. `style` with no arguments goes
+  back to plain text.
+- The Amiga keyboard has no Home, End, Page Up or Page Down; the usual
+  substitutes are Shift+cursor keys (`:shift_up` for a page up, and so
+  on). Under UAE, PC keys without an Amiga counterpart send nothing, and
+  some are mapped to Amiga keys (Amiberry sends Help for Page Up).
+- `interactive?` tells whether input and output are a console window;
+  `getkey` and `raw=` raise when they are not (in a script run with its
+  output redirected, for example).
+
+[`examples/keys.rb`](dist/examples/keys.rb) shows each key pressed.
 
 ## Limitations
 
@@ -403,6 +459,15 @@ reads Shell variables with `GetVar()` and sets local ones with `SetVar()`;
 the gem remembers each variable it changed and restores it when the mruby
 state is closed, because local variables belong to the Shell process, not
 to mruby.
+
+**`amiga/mruby-amiga-console`: new gem.** `Amiga::Console` (see "Text user
+interfaces" above): raw mode with dos.library `SetMode()`, keys read with
+`WaitForChar()`/`Read()` and decoded from console.device control
+sequences (the same decoding mirb's line editor uses), the window size
+from the console's window status report (`CSI 0 SPACE q`), and output with
+`Write()`. The gem keeps track of raw mode and turns it off when the mruby
+state closes, because the mode belongs to the Shell window, which outlives
+the script.
 
 ### Build configuration (`build_config/m68k-amigaos.rb`)
 

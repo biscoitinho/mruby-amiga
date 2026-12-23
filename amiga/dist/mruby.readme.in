@@ -49,6 +49,7 @@ Try the scripts in the examples drawer:
   mruby primes.rb 20000
   mruby diskreport.rb          how full each disk is
   mruby diskreport.rb Work:    what takes the space in Work:
+  mruby keys.rb                what each key sends (q quits)
 
 Limitations
 -----------
