@@ -2,7 +2,7 @@ Short:        Lightweight Ruby language interpreter
 Author:       mruby developers, AmigaOS port by @AUTHOR@
 Uploader:     @UPLOADER@
 Type:         dev/lang
-Version:      @VERSION@-2
+Version:      @VERSION@-3
 Architecture: m68k-amigaos >= 3.0.0
 Requires:     68020+, 2 MB free RAM
 Distribution: Aminet
@@ -20,7 +20,8 @@ fibers, enumerators, unlimited-size integers, rationals, complex
 numbers, regular expressions, Struct, Set, sprintf, pack/unpack,
 eval and metaprogramming, File, Dir, Time.  It can run AmigaDOS
 commands (system, backticks, IO.popen) and read and set Shell
-variables through ENV.
+variables through ENV, and read single keys and draw on the
+Shell window (Amiga::Console) for full-screen text programs.
 
   mruby   runs a Ruby script:      mruby hello.rb
           or a one-liner:          mruby -e "puts 6 * 7"
@@ -71,7 +72,10 @@ programs or Unix file semantics) are at:
 
 History
 -------
-@VERSION@-2 (@DATE@)  system, backticks, IO.popen, $? and ENV;
+@VERSION@-3 (@DATE@)  Amiga::Console: raw keys (arrows, F-keys,
+                        Help), window size, cursor and colours;
+                        example keys.rb
+@VERSION@-2 (2026-12-20)  system, backticks, IO.popen, $? and ENV;
                         example diskreport.rb
 @VERSION@-1 (2026-12-17)  first AmigaOS release
 
